@@ -8,7 +8,9 @@ type
         Cells: array of Cell;
         Open: array of boolean;
         Rows: Integer;
-        Cols: Integer;        
+        Cols: Integer;
+        CursorRow: Integer;
+        CursorCol: Integer;        
     end;
 
     function FieldGet(Field: Field; Row, Col: Integer): Cell;
@@ -19,6 +21,11 @@ type
     function FieldIsOpen(Field: Field; Row, Col: Integer): Boolean;
     begin
         FieldIsOpen := Field.Open[Row*Field.Cols + Col];
+    end;
+
+    procedure FieldOpenAtCursor(var Field: Field);
+    begin
+        Field.Open[Field.CursorRow*Field.Cols + Field.CursorCol] := True; 
     end;
 
     function FieldCheckedGet(Field: Field; Row, Col: Integer; var Cell: Cell): Boolean;
@@ -52,6 +59,8 @@ type
         Index, MinesCount: Integer;
         Row, Col: Integer;
     begin
+        Field.CursorRow := 0;
+        Field.CursorCol := 0;
         for Index := 0 to Field.Rows*Field.Cols do
         begin 
             Field.Cells[Index] := Empty;//Initialize
@@ -81,6 +90,11 @@ type
                     
     end;
 
+    function FieldAtCursor(Field: Field; Row, Col: Integer): Boolean;
+    begin
+        FieldAtCursor := (Field.CursorRow = Row) and (Field.CursorCol = Col)
+    end;
+
     procedure FieldWrite(Field: Field);   
     var
         Row, Col, Nbors: Integer;
@@ -89,12 +103,12 @@ type
         begin
             for Col := 0 to Field.Cols-1 do
             begin
-                Write(' ');
+                if FieldAtCursor(Field, Row, Col) then Write('[') else Write(' ');
                 if FieldIsOpen(Field, Row, Col) then
                 begin
                     case FieldGet(Field, Row, Col) of
                         Mine: 
-                            Write('*');
+                            Write('^');
                         Empty:  
                         begin
                             Nbors := FieldCountNbors(Field, Row, Col);
@@ -107,7 +121,7 @@ type
                 end
                 else 
                     Write('#');            
-                Write(' ');
+               if FieldAtCursor(Field, Row, Col) then Write(']') else Write(' ');
             end;
             WriteLn;
         end;
@@ -115,16 +129,32 @@ type
 
 var
     MainField: Field;
+
     Quit: Boolean = False;
+
+    TAttr: DWORD;
+
+    Cmd: char;
+
 begin
     Randomize;
     FieldResize(MainField, 10, 20);
     FieldRandomize(MainField, 20);
-    
+    ClrScr;
     while not Quit do
     begin
-        FieldWrite(MainField);
-        ReadLn;
+        GotoXY(1, 1);   
+        FieldWrite(MainField);     
+        Cmd := ReadKey;
+        case Cmd of
+            'w': if MainField.CursorRow > 0 then dec(MainField.CursorRow);
+            's': if MainField.CursorRow < MainField.Rows - 1 then  inc(MainField.CursorRow);
+            'a': if MainField.CursorCol > 0 then dec(MainField.CursorCol);
+            'd': if MainField.CursorCol < MainField.Cols - 1 then  inc(MainField.CursorCol);
+            ' ': FieldOpenAtCursor(MainField);
+            #27: Quit := True;//press esc to quit the game
+        end;        
     end;
+    ClrScr;
 end.
 
