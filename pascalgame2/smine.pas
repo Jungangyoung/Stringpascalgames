@@ -1,0 +1,104 @@
+program smine;
+
+type
+    Cell = (Empty, Mine);//the unit
+    Field = record
+        Cells: array of Cell;
+        Open: array of boolean;
+        Rows: Integer;
+        Cols: Integer;        
+    end;
+
+    function FieldGet(Field: Field; Row, Col: Integer): Cell;
+    begin
+        FieldGet := Field.Cells[Row*Field.Cols + Col];
+    end;
+
+    function FieldCheckedGet(Field: Field; Row, Col: Integer; Cell: Cell): Boolean;
+    begin
+        FieldCheckedGet := (0 <= Row) and (Row < Field.Rows) and (0 <= Col) and (Col < Field.Cols);
+        if FieldCheckedGet then Cell := FieldGet(Field, Row, Col);
+    end;
+
+    procedure FieldSet(var Field: Field; Row, Col: Integer; Cell: Cell);
+    begin
+        Field.Cells[Row*Field.Cols + Col] := Cell; 
+    end;
+
+    procedure FieldResize(var Field: Field; Rows, Cols: Integer);
+    begin
+        SetLength(Field.Cells, Rows*Cols);
+        Field.Rows := Rows;
+        Field.Cols := Cols;
+    end;
+
+    function FieldRandomCell(Field: Field; var Row, Col: Integer): Cell;
+    begin
+        Row := Random(Field.Rows);
+        Col := Random(Field.Cols);
+        FieldRandomCell := FieldGet(Field, Row, Col);
+    end;
+
+    procedure FieldRandomize(var Field: Field; MinesPercentage: Integer);
+    var
+        Index, MinesCount: Integer;
+        Row, Col: Integer;
+    begin
+        for Index := 0 to Field.Rows*Field.Cols do Field.Cells[Index] := Empty;//Initialize
+        if MinesPercentage > 100 then MinesPercentage := 100;
+        MinesCount := (Field.Rows*Field.Cols*MinesPercentage + 99) div 100;
+        for Index := 1 to MinesCount do
+        begin
+            while FieldRandomCell(Field, Row, Col) = Mine do;
+            FieldSet(Field, Row, Col, Mine);
+        end;
+    end;
+
+    function FieldCountNbors(Field: Field; Row, Col: Integer): Integer;
+    var
+        DRow, DCol: Integer;
+        C: Cell;
+    begin
+        FieldCountNbors := 0;
+        for DRow := -1 to 1 do
+            for Dcol := -1 to 1 do
+                if (DRow <> 0) or (Dcol <> 0) then
+                    if FieldCheckedGet(Field, Row + DRow, Col + DCol, C) then
+                        if C = Mine then
+                            inc(FieldCountNbors);//increment
+                    
+    end;
+
+    procedure FieldWrite(Field: Field);   
+    var
+        Row, Col, Nbors: Integer;
+    begin
+        for Row := 0 to Field.Rows-1 do
+        begin
+            for Col := 0 to Field.Cols-1 do
+            begin
+                case FieldGet(Field, Row, Col) of
+                    Mine: 
+                        Write(' * ');
+                    Empty:  
+                    begin
+                        Nbors := FieldCountNbors(Field, Row, Col);
+                        Write(' ');
+                        if Nbors > 0 then Write(Nbors) else Write(' ');
+                        Write(' ');
+                    end;
+                end;
+            end;
+            WriteLn;
+        end;
+    end;
+
+var
+    MainField: Field;
+begin
+    Randomize;
+    FieldResize(MainField, 10, 20);
+    FieldRandomize(MainField, 20);
+    FieldWrite(MainField);
+end.
+
