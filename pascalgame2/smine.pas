@@ -1,5 +1,7 @@
 program smine;
 
+uses Crt;
+
 type
     Cell = (Empty, Mine);//the unit
     Field = record
@@ -14,7 +16,12 @@ type
         FieldGet := Field.Cells[Row*Field.Cols + Col];
     end;
 
-    function FieldCheckedGet(Field: Field; Row, Col: Integer; Cell: Cell): Boolean;
+    function FieldIsOpen(Field: Field; Row, Col: Integer): Boolean;
+    begin
+        FieldIsOpen := Field.Open[Row*Field.Cols + Col];
+    end;
+
+    function FieldCheckedGet(Field: Field; Row, Col: Integer; var Cell: Cell): Boolean;
     begin
         FieldCheckedGet := (0 <= Row) and (Row < Field.Rows) and (0 <= Col) and (Col < Field.Cols);
         if FieldCheckedGet then Cell := FieldGet(Field, Row, Col);
@@ -28,6 +35,7 @@ type
     procedure FieldResize(var Field: Field; Rows, Cols: Integer);
     begin
         SetLength(Field.Cells, Rows*Cols);
+        SetLength(Field.Open, Rows*Cols);
         Field.Rows := Rows;
         Field.Cols := Cols;
     end;
@@ -44,7 +52,11 @@ type
         Index, MinesCount: Integer;
         Row, Col: Integer;
     begin
-        for Index := 0 to Field.Rows*Field.Cols do Field.Cells[Index] := Empty;//Initialize
+        for Index := 0 to Field.Rows*Field.Cols do
+        begin 
+            Field.Cells[Index] := Empty;//Initialize
+            Field.Open[Index] := False;
+        end;
         if MinesPercentage > 100 then MinesPercentage := 100;
         MinesCount := (Field.Rows*Field.Cols*MinesPercentage + 99) div 100;
         for Index := 1 to MinesCount do
@@ -77,17 +89,25 @@ type
         begin
             for Col := 0 to Field.Cols-1 do
             begin
-                case FieldGet(Field, Row, Col) of
-                    Mine: 
-                        Write(' * ');
-                    Empty:  
-                    begin
-                        Nbors := FieldCountNbors(Field, Row, Col);
-                        Write(' ');
-                        if Nbors > 0 then Write(Nbors) else Write(' ');
-                        Write(' ');
+                Write(' ');
+                if FieldIsOpen(Field, Row, Col) then
+                begin
+                    case FieldGet(Field, Row, Col) of
+                        Mine: 
+                            Write('*');
+                        Empty:  
+                        begin
+                            Nbors := FieldCountNbors(Field, Row, Col);
+                            if Nbors > 0 then 
+                                Write(Nbors)
+                            else 
+                                Write(' ');
+                        end;
                     end;
-                end;
+                end
+                else 
+                    Write('#');            
+                Write(' ');
             end;
             WriteLn;
         end;
@@ -95,10 +115,16 @@ type
 
 var
     MainField: Field;
+    Quit: Boolean = False;
 begin
     Randomize;
     FieldResize(MainField, 10, 20);
     FieldRandomize(MainField, 20);
-    FieldWrite(MainField);
+    
+    while not Quit do
+    begin
+        FieldWrite(MainField);
+        ReadLn;
+    end;
 end.
 
