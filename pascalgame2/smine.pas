@@ -23,9 +23,20 @@ type
         FieldIsOpen := Field.Open[Row*Field.Cols + Col];
     end;
 
-    procedure FieldOpenAtCursor(var Field: Field);
+    function FieldOpenAtCursor(var Field: Field): Cell;
+    var
+        Index : Integer;
     begin
-        Field.Open[Field.CursorRow*Field.Cols + Field.CursorCol] := True; 
+        Index := Field.CursorRow*Field.Cols + Field.CursorCol;
+        Field.Open[Index] := True;
+        FieldOpenAtCursor := Field.Cells[Index];
+    end;
+
+    procedure FieldOpenEverything(var Field: Field);
+    var
+        Index: Integer;
+    begin
+        for Index := 0 to Field.Rows*Field.Cols - 1 do Field.Open[Index] := True;
     end;
 
     function FieldCheckedGet(Field: Field; Row, Col: Integer; var Cell: Cell): Boolean;
@@ -61,7 +72,7 @@ type
     begin
         Field.CursorRow := 0;
         Field.CursorCol := 0;
-        for Index := 0 to Field.Rows*Field.Cols do
+        for Index := 0 to Field.Rows*Field.Cols - 1 do
         begin 
             Field.Cells[Index] := Empty;//Initialize
             Field.Open[Index] := False;
@@ -138,7 +149,7 @@ var
 
 begin
     Randomize;
-    FieldResize(MainField, 10, 20);
+    FieldResize(MainField, 10, 10);
     FieldRandomize(MainField, 20);
     ClrScr;
     while not Quit do
@@ -151,7 +162,16 @@ begin
             's': if MainField.CursorRow < MainField.Rows - 1 then  inc(MainField.CursorRow);
             'a': if MainField.CursorCol > 0 then dec(MainField.CursorCol);
             'd': if MainField.CursorCol < MainField.Cols - 1 then  inc(MainField.CursorCol);
-            ' ': FieldOpenAtCursor(MainField);
+            ' ': if FieldOpenAtCursor(MainField) = Mine then
+                begin
+                    FieldOpenEverything(MainField);
+                    ClrScr;
+                    //GotoXY(1, 1);
+                    FieldWrite(MainField);
+                    WriteLn('Next time BETTER!');
+                    ReadKey;
+                    Quit := True;
+                end;
             #27: Quit := True;//press esc to quit the game
         end;        
     end;
