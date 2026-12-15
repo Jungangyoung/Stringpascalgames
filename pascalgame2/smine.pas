@@ -7,6 +7,7 @@ type
     Field = record
         Cells: array of Cell;
         Open: array of boolean;
+        Flagged: array of boolean;
         Rows: Integer;
         Cols: Integer;
         CursorRow: Integer;
@@ -18,9 +19,23 @@ type
         FieldGet := Field.Cells[Row*Field.Cols + Col];
     end;
 
+    function FieldIsFlagged(Field: Field; Row, Col: Integer): Boolean;
+    begin
+        FieldIsFlagged := Field.Flagged[Row*Field.Cols + Col];
+    end;
+
     function FieldIsOpen(Field: Field; Row, Col: Integer): Boolean;
     begin
         FieldIsOpen := Field.Open[Row*Field.Cols + Col];
+    end;
+
+    procedure FieldFlagAtCursor(var Field: Field);
+    var
+        Index : Integer;
+    begin
+        Index := Field.CursorRow*Field.Cols + Field.CursorCol;
+        if not Field.Open[Index] then
+            Field.Flagged[Index] := not Field.Flagged[Index];
     end;
 
     function FieldOpenAtCursor(var Field: Field): Cell;
@@ -36,7 +51,9 @@ type
     var
         Index: Integer;
     begin
-        for Index := 0 to Field.Rows*Field.Cols - 1 do Field.Open[Index] := True;
+        for Index := 0 to Field.Rows*Field.Cols - 1 do
+            if Field.Cells[Index] = Mine then 
+                Field.Open[Index] := True;
     end;
 
     function FieldCheckedGet(Field: Field; Row, Col: Integer; var Cell: Cell): Boolean;
@@ -54,8 +71,11 @@ type
     begin
         SetLength(Field.Cells, Rows*Cols);
         SetLength(Field.Open, Rows*Cols);
+        SetLength(Field.Flagged, Rows*Cols);
         Field.Rows := Rows;
         Field.Cols := Cols;
+        Field.CursorRow := 0;
+        Field.CursorCol := 0;
     end;
 
     function FieldRandomCell(Field: Field; var Row, Col: Integer): Cell;
@@ -70,8 +90,6 @@ type
         Index, MinesCount: Integer;
         Row, Col: Integer;
     begin
-        Field.CursorRow := 0;
-        Field.CursorCol := 0;
         for Index := 0 to Field.Rows*Field.Cols - 1 do
         begin 
             Field.Cells[Index] := Empty;//Initialize
@@ -81,6 +99,7 @@ type
         MinesCount := (Field.Rows*Field.Cols*MinesPercentage + 99) div 100;
         for Index := 1 to MinesCount do
         begin
+            {TODO Prevent this Loop to go indefinitely}
             while FieldRandomCell(Field, Row, Col) = Mine do;
             FieldSet(Field, Row, Col, Mine);
         end;
@@ -119,7 +138,7 @@ type
                 begin
                     case FieldGet(Field, Row, Col) of
                         Mine: 
-                            Write('^');
+                            Write('#');
                         Empty:  
                         begin
                             Nbors := FieldCountNbors(Field, Row, Col);
@@ -130,8 +149,10 @@ type
                         end;
                     end;
                 end
-                else 
-                    Write('#');            
+                else if FieldIsFlagged(Field, Row, Col) then
+                    Write('?')
+                else
+                    Write('.');            
                if FieldAtCursor(Field, Row, Col) then Write(']') else Write(' ');
             end;
             WriteLn;
@@ -143,7 +164,7 @@ var
 
     Quit: Boolean = False;
 
-    TAttr: DWORD;
+    //TAttr: DWORD;
 
     Cmd: char;
 
@@ -162,7 +183,9 @@ begin
             's': if MainField.CursorRow < MainField.Rows - 1 then  inc(MainField.CursorRow);
             'a': if MainField.CursorCol > 0 then dec(MainField.CursorCol);
             'd': if MainField.CursorCol < MainField.Cols - 1 then  inc(MainField.CursorCol);
-            ' ': if FieldOpenAtCursor(MainField) = Mine then
+            'f': FieldFlagAtCursor(MainField);
+            ' ':  
+            if FieldOpenAtCursor(MainField) = Mine then
                 begin
                     FieldOpenEverything(MainField);
                     ClrScr;
